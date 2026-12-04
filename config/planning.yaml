@@ -1,0 +1,58 @@
+# Buy-plan parameters. Changing a value here changes every future run;
+# each run copies the values it used into its manifest.json.
+
+lead_time:
+  # Buffer used to set the ECD: ECD = need_by - ceil(mean + z * sd).
+  # 1.65 = ~95% of POs arrive by the need-by date.
+  z: 1.65
+  lookback_months: 12
+  min_pos_for_lane: 3          # a vendor x DC lane needs this many received POs for its own stats
+  max_valid_days: 180          # receipts later than this are treated as data errors
+  default_cv: 0.25             # sd = cv * mean when only a mean is known
+  default_mean_days: 14        # last resort when neither NetSuite nor the Hub has a lead time
+  past_due_receipt_days: 3     # open PO lines already past expected date are assumed to land as_of + N
+
+forecast:
+  history_months: 24
+  horizon_months: 13
+  intermittent_zero_share: 0.30   # > this share of zero months -> Croston/SBA
+  new_item_max_months: 3          # fewer months of history -> analog/average, flagged new_sku
+  holdout_months: 3
+  holt_winters_min_months: 24
+  holt_winters_abc: [A, B]        # Holt-Winters is only tried on these (it is slow)
+  ses_alpha: 0.3
+  croston_alpha: 0.1
+
+segmentation:
+  abc_cuts: [0.80, 0.95]          # cumulative share of annual forecast $ at cost
+  xyz_cuts: [0.5, 1.0]            # CV of monthly demand, trailing 12 months
+
+# Cycle service level for demand-variability safety stock, by ABC x XYZ.
+# Lead-time variability is NOT in safety stock: it is covered by the ECD buffer above.
+service_levels:
+  AX: 0.975
+  AY: 0.95
+  AZ: 0.93
+  BX: 0.95
+  BY: 0.95
+  BZ: 0.90
+  CX: 0.91
+  CY: 0.91
+  CZ: 0.85
+
+ordering:
+  default_order_days: [Mon, Tue, Wed, Thu, Fri]
+  default_cadence_days: 14
+  cadence_buckets: {Weekly: 7, Biweekly: 14, Monthly: 30, As-needed: 30}
+  consolidation_window_days: 7     # lines for one vendor x DC whose ECDs fall in this window become one PO
+  order_day_min_share: 0.15        # weekday counts as an inferred order day if >= this share of past POs
+
+horizons:
+  stage1_days: 30
+  stage2_months: 3
+  stage3_months: 13
+
+midmonth:
+  placed_qty_tolerance: 0.10       # actual PO qty within 10% of plan = placed
+  qty_change_tolerance: 0.05       # re-planned qty moves less than 5% = unchanged
+  date_change_tolerance_days: 2
